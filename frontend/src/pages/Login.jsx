@@ -1,98 +1,42 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import '../App.css'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { api, logout } from '../api'
 
-function Login() {
-
+export default function Login() {
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const [formData, setFormData] = useState({
-    email: '',
-    password: ''
-  })
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  const handleSubmit = async (e) => {
+  async function submit(e) {
     e.preventDefault()
-
+    setBusy(true)
+    setError('')
     try {
-
-      const response = await fetch('http://localhost:3000/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(formData)
-      })
-
-      const data = await response.json()
-
-      if (response.ok) {
-
-        // Store JWT token
-        localStorage.setItem('token', data.Token)
-
-        alert('Login successful!')
-
-        navigate('/')
-
-      } else {
-        alert(data.message || 'Invalid email or password')
-      }
-
+      logout()
+      const data = await api('/login', Object.fromEntries(new FormData(e.target)))
+      // The backend sends status 200 for wrong passwords too, so check for the token
+      if (!data.Token) throw new Error(data.message || data.Message || 'Login failed')
+      localStorage.setItem('token', data.Token)
+      navigate('/')
     } catch (err) {
-      console.log(err)
-      alert('Unable to connect to server')
+      setError(err.message)
     }
+    setBusy(false)
   }
 
   return (
-
-    <div className="auth-container">
-
-      <form className="auth-form" onSubmit={handleSubmit}>
-
+    <div className="auth">
+      <form className="card" onSubmit={submit}>
         <h1>🥗 Nutrify</h1>
-
-        <h2>Welcome Back!</h2>
-
-        <p>Login to continue your healthy journey.</p>
-
-        <input
-          type="email"
-          name="email"
-          placeholder="Email Address"
-          value={formData.email}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-        />
-
-        <button type="submit">Login</button>
-
-        <p>
-          Don't have an account? <Link to="/register">Register</Link>
-        </p>
-
+        <p>Log in to track your nutrition.</p>
+        {state?.message && <p className="success">{state.message}</p>}
+        <label>Email<input name="email" type="email" required /></label>
+        <label>Password<input name="password" type="password" required /></label>
+        {error && <p className="error">{error}</p>}
+        <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+        <p>New here? <Link to="/register">Create an account</Link></p>
       </form>
-
     </div>
-
   )
 }
-
-export default Login

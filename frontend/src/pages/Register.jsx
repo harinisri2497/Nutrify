@@ -1,137 +1,45 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import '../App.css'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 
-function Register() {
+const inputs = [['name', 'Name', 'text'], ['Age', 'Age', 'number'], ['email', 'Email', 'email'], ['password', 'Password', 'password'], ['height', 'Height (cm)', 'number'], ['weight', 'Weight (kg)', 'number']]
 
+export default function Register() {
   const navigate = useNavigate()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const [formData, setFormData] = useState({
-    name: '',
-    Age: '',
-    email: '',
-    password: '',
-    height: '',
-    weight: '',
-    role: 'user'
-  })
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
-
-  const handleSubmit = async (e) => {
+  async function submit(e) {
     e.preventDefault()
-
+    const form = Object.fromEntries(new FormData(e.target))
+    for (const key of ['Age', 'height', 'weight']) form[key] = Number(form[key])
+    setBusy(true)
+    setError('')
     try {
-
-      const response = await fetch('http://localhost:3000/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ...formData,
-          Age: Number(formData.Age),
-          height: Number(formData.height),
-          weight: Number(formData.weight)
-        })
-      })
-
-      const data = await response.json()
-
-      if (response.ok) {
-        alert('Registration successful! Please login.')
-        navigate('/login')
-      } else {
-        alert(data.message || 'Registration failed')
-      }
-
+      await api('/register', { ...form, role: 'user' })
+      navigate('/login', { state: { message: 'Account created. Please log in.' } })
     } catch (err) {
-      console.log(err)
-      alert('Unable to connect to server')
+      setError(`${err.message} This email may already be registered.`)
     }
+    setBusy(false)
   }
 
   return (
-
-    <div className="auth-container">
-
-      <form className="auth-form" onSubmit={handleSubmit}>
-
-        <h1>🥗 Nutrify</h1>
-        <h2>Create Account</h2>
-        <p>Join Nutrify and start your healthy journey!</p>
-
-        <input
-          type="text"
-          name="name"
-          placeholder="Full Name"
-          value={formData.name}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          type="number"
-          name="Age"
-          placeholder="Age"
-          value={formData.Age}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          type="email"
-          name="email"
-          placeholder="Email Address"
-          value={formData.email}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          type="password"
-          name="password"
-          placeholder="Password (minimum 8 characters)"
-          value={formData.password}
-          onChange={handleChange}
-          minLength="8"
-          required
-        />
-
-        <input
-          type="number"
-          name="height"
-          placeholder="Height in cm"
-          value={formData.height}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          type="number"
-          name="weight"
-          placeholder="Weight in kg"
-          value={formData.weight}
-          onChange={handleChange}
-          required
-        />
-
-        <button type="submit">Register</button>
-
-        <p>
-          Already have an account? <Link to="/login">Login</Link>
-        </p>
-
+    <div className="auth">
+      <form className="card" onSubmit={submit}>
+        <h1>Create account</h1>
+        {inputs.map(([name, label, type]) => (
+          <label key={name}>{label}
+            <input name={name} type={type} required
+              min={name === 'Age' ? 18 : type === 'number' ? 1 : undefined}
+              minLength={name === 'password' ? 8 : name === 'name' ? 3 : undefined}
+              step={type === 'number' ? 'any' : undefined} />
+          </label>
+        ))}
+        {error && <p className="error">{error}</p>}
+        <button disabled={busy}>{busy ? 'Creating…' : 'Register'}</button>
+        <p>Have an account? <Link to="/login">Log in</Link></p>
       </form>
-
     </div>
-
   )
 }
-
-export default Register

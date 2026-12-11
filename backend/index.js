@@ -242,7 +242,7 @@ app.post("/addnew",middleware,AuthMiddleware,async(req,res)=>{
 
 //Creating a database(Mangodb connection)
 mongoose.connect(process.env.MONGO_URL)
-.then(()=>console.log("Connected to database"))
+.then(()=>console.log("Connected to  atlas database"))
 .catch((err)=> console.log(err))
 
 
@@ -273,8 +273,9 @@ app.get('/profile', middleware, async (req, res) => {
 
 });
 
+ // Assigning a port number
+const PORT = process.env.PORT || process.env.port || 3000;
 
-//assigning a port number
-app.listen(process.env.port,()=>{
-    console.log('server is running on port 3000');
-})
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+});

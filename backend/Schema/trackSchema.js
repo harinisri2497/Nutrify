@@ -1,0 +1,24 @@
+const mongoose = require('mongoose');
+let trackSchema = mongoose.Schema({
+    userId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"users",
+        required:[true,"UserId is mandatory"]
+    },
+    foodId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:"foods",
+        required:[true,"foodId is needed"]
+    },
+    date:{
+        type:String,
+        default:new Date().toLocaleDateString()
+    },
+    quantity:{
+      type:Number,
+      required:[true,"quntity is mandatory"]
+    }
+},{ timestamps:true})
+
+let trackModel = mongoose.model("tracks",trackSchema)
+    module.exports = trackModel
